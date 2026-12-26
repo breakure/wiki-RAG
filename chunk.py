@@ -5,7 +5,7 @@ bge-small-zh-v1.5 单条输入最多 512 个 token（含 [CLS]、[SEP]），
 
 用法：
     python chunk.py                                   # 处理整个 wiki_zh
-    python chunk.py --input wiki_zh/AA/wiki_00        # 只处理一个文件
+    python chunk.py --input data/wiki_zh/AA/wiki_00   # 只处理一个文件
 """
 
 import argparse
@@ -14,17 +14,14 @@ from bisect import bisect_left
 from pathlib import Path
 from typing import Iterator
 
-ROOT = Path(__file__).resolve().parent
-DEFAULT_INPUT = ROOT / "wiki_zh"
-DEFAULT_OUTPUT = ROOT / "chunks"
-DEFAULT_MODEL = ROOT.parent / "models" / "bge-small-zh-v1.5"
+from config import CHUNKS_DIR, EMBED_MODEL_DIR, WIKI_DATA_DIR
 
 MAX_TOKENS = 512  # 单条输入上限（含特殊 token）
 OVERLAP = 64      # 相邻文本块重叠的 token 数
 BOUNDARY_CHARS = "。！？；\n.!?;"
 
 
-def load_tokenizer(model_dir: Path = DEFAULT_MODEL):
+def load_tokenizer(model_dir: Path = EMBED_MODEL_DIR):
     """直接加载 BERT 的 tokenizer.json，无需加载模型权重。"""
     from tokenizers import Tokenizer
 
@@ -187,9 +184,9 @@ def collect_files(input_path: Path) -> tuple[list[Path], Path]:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="将 wiki_zh 文本切分为重叠的 RAG 文本块")
-    parser.add_argument("--input", type=Path, default=DEFAULT_INPUT, help="输入文件或目录")
-    parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT, help="输出目录，默认 chunks")
-    parser.add_argument("--model", type=Path, default=DEFAULT_MODEL, help="BGE 模型目录（读取 tokenizer.json）")
+    parser.add_argument("--input", type=Path, default=WIKI_DATA_DIR, help="输入文件或目录，默认 data/wiki_zh")
+    parser.add_argument("--output", type=Path, default=CHUNKS_DIR, help="输出目录，默认 data/chunks")
+    parser.add_argument("--model", type=Path, default=EMBED_MODEL_DIR, help="BGE 模型目录（读取 tokenizer.json）")
     parser.add_argument("--max-tokens", type=int, default=MAX_TOKENS, help="单块 token 上限，默认 512")
     parser.add_argument("--overlap", type=int, default=OVERLAP, help="相邻块重叠 token 数，默认 64")
     return parser.parse_args()
