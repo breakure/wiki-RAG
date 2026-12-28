@@ -1,0 +1,23 @@
+{
+  "created_at": "2026-12-27T09:24:06+08:00",
+  "eval_dir": "D:\\Projects\\wiki-RAG\\data\\eval",
+  "eval_files": [
+    "multi_abstract/eval_dataset_multi_abstract.jsonl"
+  ],
+  "requested_samples": 5,
+  "completed_samples": 5,
+  "result_file": "D:\\Projects\\wiki-RAG\\results\\rag\\eval_debug.jsonl",
+  "detail_file": "D:\\Projects\\wiki-RAG\\results\\runs\\eval_debug_details.jsonl",
+  "config": {
+    "chroma_dir": "D:\\Projects\\wiki-RAG\\index\\chroma_bge_small",
+    "collection": "wiki_zh_chunks",
+    "embed_model_dir": "D:\\Projects\\models\\bge-small-zh-v1.5",
+    "generation_model_dir": "D:\\Projects\\models\\Qwen2.5-0.5B-Instruct",
+    "bm25_index": "D:\\Projects\\wiki-RAG\\index\\bm25_wiki_zh.sqlite3",
+    "device": "cuda",
+    "max_new_tokens": 512,
+    "top_k": 5,
+    "candidate_k": 30,
+    "eval_limit": 5
+  }
+}

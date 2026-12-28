@@ -1,12 +1,12 @@
 """使用 ragas 原生接口和 DeepSeek Flash API 生成中文评测集。
 
-从 data/chunks 中抽样文本块，调用 DeepSeek API 生成问题、参考答案和参考上下文，
-结果保存为 JSONL。API key 通过环境变量 DEEPSEEK_API_KEY 提供。
+从 data/processed/chunks 中抽样文本块，调用 DeepSeek API 生成问题、参考答案和
+参考上下文，结果保存为 JSONL。API key 通过环境变量 DEEPSEEK_API_KEY 提供。
 
-输出按问题种类分成多个文件（默认相对 --output 基名加后缀）：
-    single -> *_single.jsonl
-    multi_specific -> *_multi_specific.jsonl
-    multi_abstract -> *_multi_abstract.jsonl
+输出按问题种类写入 data/eval 下对应子目录（默认相对 --output 基名加后缀）：
+    single -> single/*_single.jsonl
+    multi_specific -> multi_specific/*_multi_specific.jsonl
+    multi_abstract -> multi_abstract/*_multi_abstract.jsonl
 每条样本额外记录 chunk_ids，即参考上下文对应的原始文本块 chunk_id。
 
 覆盖模式与断点续跑：
@@ -306,8 +306,8 @@ def split_by_type(samples: list[dict]) -> dict[str, list[dict]]:
 
 
 def split_output_path(base: Path, kind: str) -> Path:
-    """按问题种类在输出基名后追加后缀，例如 eval_dataset_single.jsonl。"""
-    return base.with_name(f"{base.stem}_{kind}{base.suffix}")
+    """按问题种类写入子目录，例如 data/eval/single/eval_dataset_single.jsonl。"""
+    return base.parent / kind / f"{base.stem}_{kind}{base.suffix}"
 
 
 def output_paths(base: Path) -> dict[str, Path]:
@@ -395,7 +395,7 @@ def parse_args() -> argparse.Namespace:
         "--output",
         type=Path,
         default=EVAL_DATASET_PATH,
-        help="评测集输出基名，按问题种类拆分为 <基名>_single/multi_specific/multi_abstract.jsonl",
+        help="评测集输出基名，按问题种类写入 <类型>/<基名>_<类型>.jsonl 子目录",
     )
     parser.add_argument(
         "--distribution",
@@ -428,7 +428,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--model", default=DEFAULT_MODEL, help="DeepSeek 模型名，默认 deepseek-flash")
     parser.add_argument("--base-url", default=DEFAULT_BASE_URL, help="DeepSeek API 地址")
     parser.add_argument("--max-tokens", type=int, default=2048, help="单次模型调用最大 token 数")
-    parser.add_argument("--workers", type=int, default=4, help="API 并发数")
+    parser.add_argument("--workers", type=int, default=1, help="API 并发数")
     return parser.parse_args()
 
 

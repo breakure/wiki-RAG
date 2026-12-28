@@ -1,10 +1,10 @@
-"""预计算 BM25 索引：对 data/chunks/ 下全部文本块分词并写入 SQLite FTS5 数据库。
+"""预计算 BM25 索引：对 data/processed/chunks/ 下全部文本块分词并写入 SQLite FTS5 数据库。
 
-FTS5 会保存倒排索引、词频和文档长度等信息；rag.py 查询时只需对 query 分词，
+FTS5 会保存倒排索引、词频和文档长度等信息；RAG.py 查询时只需对 query 分词，
 让 SQLite 在全部分块上计算 BM25 分数并排序。
 
 用法：
-    python build_bm25.py              # 处理整个 data/chunks 目录
+    python build_bm25.py              # 处理整个 data/processed/chunks 目录
     python build_bm25.py --limit 2000 # 只用前 2000 个文本块测试
 """
 
@@ -176,7 +176,7 @@ class BM25Index:
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="为 data/chunks/ 下的全部文本块构建 BM25 索引")
+    parser = argparse.ArgumentParser(description="为 data/processed/chunks/ 下的全部文本块构建 BM25 索引")
     parser.add_argument("--chunks-dir", type=Path, default=CHUNKS_DIR)
     parser.add_argument("--output", type=Path, default=BM25_DB_PATH)
     parser.add_argument("--limit", type=int, default=0, help="最多处理多少个文本块，0 表示全部")

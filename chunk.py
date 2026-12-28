@@ -1,11 +1,11 @@
-"""将 wiki_zh 数据集切分为满足 bge-small-zh-v1.5 输入长度限制的重叠文本块。
+"""将 data/raw/wiki_zh 数据集切分为满足 bge-small-zh-v1.5 输入长度限制的重叠文本块。
 
 bge-small-zh-v1.5 单条输入最多 512 个 token（含 [CLS]、[SEP]），
 这里按 token 计数切分，优先在句号、问号、换行等句子边界处断开。
 
 用法：
-    python chunk.py                                   # 处理整个 wiki_zh
-    python chunk.py --input data/wiki_zh/AA/wiki_00   # 只处理一个文件
+    python chunk.py                                   # 处理整个 data/raw/wiki_zh
+    python chunk.py --input data/raw/wiki_zh/AA/wiki_00   # 只处理一个文件
 """
 
 import argparse
@@ -184,8 +184,8 @@ def collect_files(input_path: Path) -> tuple[list[Path], Path]:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="将 wiki_zh 文本切分为重叠的 RAG 文本块")
-    parser.add_argument("--input", type=Path, default=WIKI_DATA_DIR, help="输入文件或目录，默认 data/wiki_zh")
-    parser.add_argument("--output", type=Path, default=CHUNKS_DIR, help="输出目录，默认 data/chunks")
+    parser.add_argument("--input", type=Path, default=WIKI_DATA_DIR, help="输入文件或目录，默认 data/raw/wiki_zh")
+    parser.add_argument("--output", type=Path, default=CHUNKS_DIR, help="输出目录，默认 data/processed/chunks")
     parser.add_argument("--model", type=Path, default=EMBED_MODEL_DIR, help="BGE 模型目录（读取 tokenizer.json）")
     parser.add_argument("--max-tokens", type=int, default=MAX_TOKENS, help="单块 token 上限，默认 512")
     parser.add_argument("--overlap", type=int, default=OVERLAP, help="相邻块重叠 token 数，默认 64")

@@ -1,0 +1,12 @@
+{
+  "input": "D:\\Projects\\wiki-RAG\\results\\rag\\eval_results_20261228_115834.jsonl",
+  "samples": 50,
+  "judge_model": "deepseek-flash",
+  "metrics": {
+    "faithfulness": 0.5512257348529671,
+    "answer_relevancy": 0.8073732627530713,
+    "context_precision": 0.5537698412230565,
+    "context_recall": 0.8283333333333335
+  },
+  "created_at": "2026-12-28T12:28:11+08:00"
+}

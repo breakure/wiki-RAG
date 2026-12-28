@@ -1,4 +1,4 @@
-"""将 data/chunks/ 下的文本块向量化并写入 Chroma 向量库。
+"""将 data/processed/chunks/ 下的文本块向量化并写入 Chroma 向量库。
 
 使用与 chunk.py 相同的本地 bge-small-zh-v1.5 模型，方便后续用 Chroma 检索。
 """
@@ -130,7 +130,7 @@ def build_index(
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="用 bge-small-zh-v1.5 为 wiki 文本块构建 Chroma 索引")
-    parser.add_argument("--chunks-dir", type=Path, default=CHUNKS_DIR, help="分块目录，默认 data/chunks")
+    parser.add_argument("--chunks-dir", type=Path, default=CHUNKS_DIR, help="分块目录，默认 data/processed/chunks")
     parser.add_argument("--model-dir", type=Path, default=EMBED_MODEL_DIR, help="本地 BGE 模型目录")
     parser.add_argument("--chroma-dir", type=Path, default=CHROMA_DIR, help="Chroma 持久化目录")
     parser.add_argument("--collection", default=CHROMA_COLLECTION, help="Chroma 集合名称")
