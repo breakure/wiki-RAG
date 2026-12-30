@@ -28,6 +28,7 @@
 
 import argparse
 import json
+import logging
 import math
 import os
 import random
@@ -39,6 +40,8 @@ from typing import Any
 from ragas.testset.transforms.base import RelationshipBuilder
 
 from config import CHUNKS_DIR, EMBED_MODEL_DIR, EVAL_DATASET_PATH
+
+logger = logging.getLogger(__name__)
 
 DEFAULT_MODEL = "deepseek-flash"
 DEFAULT_BASE_URL = "https://api.deepseek.com"
@@ -106,7 +109,13 @@ class EntityOverlapBuilder(RelationshipBuilder):
 
 
 def make_transforms(llm, embeddings, build_relationships: bool = True):
-    """构造转换流程；只生成单跳问题时可以跳过关系构建，省掉 O(节点数²) 的开销。"""
+    """构造转换流程；只生成单跳问题时可以跳过关系构建，省掉 O(节点数²) 的开销。
+
+    单个文本块的 LLM 抽取可能被上游内容审核拦截（如 DeepSeek 返回 content_filter
+    和空内容），导致结构化输出校验失败。这里给 Summary/Themes/NER 三个抽取器各包
+    一层：失败时把该节点标记为失败并写入空属性，后续步骤跳过该节点，避免整批中断。
+    """
+    from pydantic import ValidationError
     from ragas.testset.graph import NodeType
     from ragas.testset.transforms import (
         CosineSimilarityBuilder,
@@ -120,21 +129,59 @@ def make_transforms(llm, embeddings, build_relationships: bool = True):
         ThemesExtractor,
     )
 
+    try:
+        from instructor.core import InstructorRetryException
+    except ImportError:  # 兼容旧版本 instructor
+        from instructor.exceptions import InstructorRetryException
+
+    failed_property = "extraction_failed"
+
+    class SafeExtractorMixin:
+        """LLM 抽取失败时写空属性并标记节点，避免单块失败拖垮整批。"""
+
+        empty_value = ""
+
+        async def extract(self, node):
+            try:
+                return await super().extract(node)
+            except (InstructorRetryException, ValidationError) as exc:
+                logger.warning(
+                    "节点 %s 的 %s 抽取失败（可能被内容审核拦截），已置为空属性并跳过：%s",
+                    node.id,
+                    self.property_name,
+                    exc,
+                )
+                if not node.get_property(failed_property):
+                    node.add_property(failed_property, True)
+                return self.property_name, self.empty_value
+
+    class SafeSummaryExtractor(SafeExtractorMixin, SummaryExtractor):
+        empty_value = ""
+
+    class SafeThemesExtractor(SafeExtractorMixin, ThemesExtractor):
+        empty_value = []
+
+    class SafeNERExtractor(SafeExtractorMixin, NERExtractor):
+        empty_value = []
+
     def is_chunk(node):
         return node.type == NodeType.CHUNK
 
+    def is_healthy_chunk(node):
+        return is_chunk(node) and not node.get_property(failed_property)
+
     transforms = [
-        SummaryExtractor(llm=llm, filter_nodes=is_chunk),
+        SafeSummaryExtractor(llm=llm, filter_nodes=is_chunk),
         CustomNodeFilter(llm=llm, filter_nodes=is_chunk),
         Parallel(
             EmbeddingExtractor(
                 embedding_model=embeddings,
                 property_name="summary_embedding",
                 embed_property_name="summary",
-                filter_nodes=is_chunk,
+                filter_nodes=is_healthy_chunk,
             ),
-            ThemesExtractor(llm=llm, filter_nodes=is_chunk),
-            NERExtractor(llm=llm, filter_nodes=is_chunk),
+            SafeThemesExtractor(llm=llm, filter_nodes=is_healthy_chunk),
+            SafeNERExtractor(llm=llm, filter_nodes=is_healthy_chunk),
         ),
     ]
     if build_relationships:
@@ -144,9 +191,9 @@ def make_transforms(llm, embeddings, build_relationships: bool = True):
                     property_name="summary_embedding",
                     new_property_name="summary_similarity",
                     threshold=0.7,
-                    filter_nodes=is_chunk,
+                    filter_nodes=is_healthy_chunk,
                 ),
-                EntityOverlapBuilder(filter_nodes=is_chunk),
+                EntityOverlapBuilder(filter_nodes=is_healthy_chunk),
             )
         )
     return transforms
